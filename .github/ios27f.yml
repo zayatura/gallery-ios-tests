@@ -1,9 +1,9 @@
-name: iOS 26.5 rounds
+name: iOS 27 films
 on: push
 permissions: { contents: read }
 jobs:
   test:
-    name: iOS 26.5 rounds
+    name: iOS 27 films
     runs-on: xcode-27
     timeout-minutes: 240
     defaults: { run: { working-directory: ./gallery-ios } }
@@ -23,17 +23,11 @@ jobs:
         run: |
           xcodebuild -version; id=$(tools/test-sim.sh ios_try | tail -1); echo "SIM=$id" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$id"; mkdir -p build; xcodegen -q
           xcodebuild -project GalleryPreview.xcodeproj -scheme GalleryBench -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath build/tests ARCHS=arm64 build-for-testing > build/b.log 2>&1 || { grep -E "error:" build/b.log | sort -u | head -60; tail -3 build/b.log; exit 1; }
-      - name: The simulator
-        run: |
-          xcodebuild -downloadPlatform iOS -buildVersion 26.5 2>&1 | tail -3; xcrun simctl list runtimes iOS
-          r=$(xcrun simctl list runtimes iOS | grep -v unavailable | grep -Eo 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-26-[0-9]+$' | tail -1); [ -n "$r" ] || exit 1
-          # The first start of a runtime that was just installed may fail.
-          for i in 1 2 3 4; do RUNTIME=$r tools/test-sim.sh ios_min && break; xcrun simctl shutdown all || true; sleep 30; [ $i = 4 ] && exit 1; done
-          echo "MIN=$(xcrun simctl list devices | grep "    ios_min (" | head -1 | sed -E "s/.*\(([0-9A-F-]{36})\).*/\1/")" >> "$GITHUB_ENV"
-      - name: Calm
-        timeout-minutes: 25
-        run: bash ../.github/stuck.sh ios_min 3 0
-      - name: Busy
+      - name: Films
         if: always() && steps.build.outcome == 'success'
-        timeout-minutes: 45
-        run: bash ../.github/stuck.sh ios_min 5 4
+        timeout-minutes: 25
+        run: |
+          for t in testPhoto testSideways testRise; do xcrun simctl io "$SIM" recordVideo --codec h264 --force "build/$t.mp4" & p=$!; sleep 2; NOBUILD=1 tools/grid-tests.sh ios_try "BenchDrive/RecordTests/$t" || true; kill -INT $p; wait $p || true; done; ls -la build/*.mp4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.build.outcome == 'success'
+        with: { name: films, path: 'gallery-ios/build/*.mp4', retention-days: 5 }
