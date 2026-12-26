@@ -86,4 +86,28 @@ final class RecordTests: XCTestCase {
       sleep(2)
     }
   }
+
+  func testSpeeds() {
+    for photo in [3, 5] {
+      open(photo)
+      for speed in [600.0, 750, 900, 1050, 1300] {
+        for _ in 0..<3 {
+          if app.buttons["Share"].exists {
+            app.buttons["Details"].firstMatch.tap()
+            sleep(1)
+          }
+          if let f = fopen("/tmp/kblog.txt", "a") {
+            fputs("photo \(photo) swipe \(Int(speed))\n", f)
+            fclose(f)
+          }
+          swipe(from: 0.5, by: 250, speed: speed)
+          sleep(1)
+          if let f = fopen("/tmp/kblog.txt", "a") {
+            fputs(app.buttons["Share"].exists ? "  closed\n" : "  back at the stop\n", f)
+            fclose(f)
+          }
+        }
+      }
+    }
+  }
 }

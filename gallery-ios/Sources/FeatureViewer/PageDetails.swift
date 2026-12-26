@@ -282,6 +282,11 @@ final class PageDetails: UIView {
     case .ended, .cancelled, .failed:
       // The keyboard may have gone with the finger, or not.
       setNeedsLayout()
+      if let list, let f = fopen("/tmp/kblog.txt", "a") {
+        let here = Double(r.velocity(in: self).y), there = Double(r.velocity(in: list).y), window = Double(r.velocity(in: nil).y)
+        fputs(String(format: "UP speed %.0f in the list %.0f in the window %.0f at %.1f of %.1f lag %.1f\n", here, there, window, at, page.stop, lag), f)
+        fclose(f)
+      }
       onTouch(.up(-Double(r.velocity(in: self).y)))
     default: break
     }
