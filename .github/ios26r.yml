@@ -1,9 +1,9 @@
-name: iOS 26.5
+name: iOS 26.5 rounds
 on: push
 permissions: { contents: read }
 jobs:
   test:
-    name: iOS 26.5
+    name: iOS 26.5 rounds
     runs-on: xcode-27
     timeout-minutes: 240
     defaults: { run: { working-directory: ./gallery-ios } }
@@ -30,25 +30,10 @@ jobs:
           # The first start of a runtime that was just installed may fail.
           for i in 1 2 3 4; do RUNTIME=$r tools/test-sim.sh ios_min && break; xcrun simctl shutdown all || true; sleep 30; [ $i = 4 ] && exit 1; done
           echo "MIN=$(xcrun simctl list devices | grep "    ios_min (" | head -1 | sed -E "s/.*\(([0-9A-F-]{36})\).*/\1/")" >> "$GITHUB_ENV"
-      - name: Inside the app
-        run: |
-          NOBUILD=1 LINES_MAX=200 tools/grid-tests.sh ios_min BenchTests/ViewerTests BenchTests/PeopleStripTests BenchTests/DetailsPartsTests || true
-          grep -E "error: -" build/grid-tests-ios_min.log | cut -c1-900 | sort -u | head -80 || true
-          grep -E "Test [Cc]ase .*(passed|failed)" build/grid-tests-ios_min.log | cut -c1-160 | sort -u || true
-      - name: With a finger
-        run: |
-          NOBUILD=1 LINES_MAX=200 tools/grid-tests.sh ios_min BenchDrive/DetailsPageTests BenchDrive/ViewerAccessTests/testTheDetailsAreUsedByTheirNames || true
-          grep -E "error: -" build/grid-tests-ios_min.log | cut -c1-900 | sort -u | head -80 || true
-          grep -E "Test [Cc]ase .*(passed|failed)" build/grid-tests-ios_min.log | cut -c1-160 | sort -u || true
-      - name: Films
-        if: always() && steps.build.outcome == 'success'
+      - name: Calm
         timeout-minutes: 25
-        run: |
-          for t in testRise testTurn; do xcrun simctl io "$MIN" recordVideo --codec h264 --force "build/$t.mp4" & p=$!; sleep 2; NOBUILD=1 tools/grid-tests.sh ios_min "BenchDrive/RecordTests/$t" || true; kill -INT $p; wait $p || true; done; ls -la build/*.mp4
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        run: bash ../.github/stuck.sh ios_min 3 0
+      - name: Busy
         if: always() && steps.build.outcome == 'success'
-        with: { name: films, path: 'gallery-ios/build/*.mp4', retention-days: 5 }
-      - name: Rounds
-        timeout-minutes: 60
-        run: |
-          for t in testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen; do bash ../.github/rounds.sh ios_min 5 $t; done
+        timeout-minutes: 45
+        run: bash ../.github/stuck.sh ios_min 5 4
