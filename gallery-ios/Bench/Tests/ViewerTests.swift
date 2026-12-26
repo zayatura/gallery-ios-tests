@@ -647,7 +647,12 @@ import XCTest
     XCTAssertEqual(ground(details), picture.maxY - 24 + lag, accuracy: 1, "on its way to the picture, over its lowest 24")
     XCTAssertGreaterThan(lag, 1)
     await until("its list") { details.list != nil }
-    XCTAssertEqual(try XCTUnwrap(details.list).layer.sublayerTransform.m42, lag, accuracy: 1, "its rows with it")
+    let list = try XCTUnwrap(details.list)
+    XCTAssertEqual(list.layer.sublayerTransform.m42, lag, accuracy: 1, "its rows with it")
+    await until("a row") { list.subviews.contains { $0 is UICollectionViewCell } }
+    let cell = try XCTUnwrap(list.subviews.first { $0 is UICollectionViewCell })
+    XCTAssertEqual(
+      cell.convert(cell.bounds, to: viewer.view).minY, cell.frame.minY - list.contentOffset.y + lag, accuracy: 1, "and they are touched where they are seen")
     let stop = viewer.info.shape.stop
     XCTAssertEqual(Double(viewer.chrome.alpha), max(0, 1 - 120 / stop / 0.4), accuracy: 0.02, "the controls go with the pull")
     drag(0, -stop / 2)

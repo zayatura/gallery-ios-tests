@@ -358,7 +358,8 @@ final class PageDetails: UIView {
       let caret = text.caretRect(for: end)
       if caret.maxY.isFinite, caret.height > 0 { line = caret }
     }
-    return Double(list.convert(line, from: field).maxY + list.adjustedContentInset.top)
+    // The conversion counts in what `show` moves the rows by.
+    return Double(list.convert(line, from: field).maxY + list.adjustedContentInset.top) - lag
   }
 
   private func keepFieldInSight() {
