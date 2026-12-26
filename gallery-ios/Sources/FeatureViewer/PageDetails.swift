@@ -282,11 +282,6 @@ final class PageDetails: UIView {
     case .ended, .cancelled, .failed:
       // The keyboard may have gone with the finger, or not.
       setNeedsLayout()
-      if let list, let f = fopen("/tmp/kblog.txt", "a") {
-        let here = Double(r.velocity(in: self).y), there = Double(r.velocity(in: list).y), window = Double(r.velocity(in: nil).y)
-        fputs(String(format: "UP speed %.0f in the list %.0f in the window %.0f at %.1f of %.1f lag %.1f\n", here, there, window, at, page.stop, lag), f)
-        fclose(f)
-      }
       onTouch(.up(-Double(r.velocity(in: self).y)))
     default: break
     }
@@ -295,7 +290,7 @@ final class PageDetails: UIView {
   /// They rise from below and fade in, the rows and the ground beneath them alike.
   private func show() {
     let lag = lag, top = max(page.begin - at + lag, -Self.above)
-    // What the list draws, and not the list: a finger on it is measured in it, and would seem slower than it is.
+    // What the list draws, and not the list: it stays over the whole page, and every touch is its own.
     if let list, list.layer.sublayerTransform.m42 != CGFloat(lag) { list.layer.sublayerTransform = CATransform3DMakeTranslation(0, CGFloat(lag), 0) }
     ground.view.center = CGPoint(x: bounds.midX, y: CGFloat(top) + ground.view.bounds.height / 2)
     // Below 0.01 it would get no touches.

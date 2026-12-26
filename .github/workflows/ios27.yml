@@ -1,9 +1,9 @@
-name: iOS 26.5 rounds
+name: iOS 27
 on: push
 permissions: { contents: read }
 jobs:
   test:
-    name: iOS 26.5 rounds
+    name: iOS 27
     runs-on: xcode-27
     timeout-minutes: 240
     defaults: { run: { working-directory: ./gallery-ios } }
@@ -23,17 +23,21 @@ jobs:
         run: |
           xcodebuild -version; id=$(tools/test-sim.sh ios_try | tail -1); echo "SIM=$id" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$id"; mkdir -p build; xcodegen -q
           xcodebuild -project GalleryPreview.xcodeproj -scheme GalleryBench -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath build/tests ARCHS=arm64 build-for-testing > build/b.log 2>&1 || { grep -E "error:" build/b.log | sort -u | head -60; tail -3 build/b.log; exit 1; }
-      - name: The simulator
+      - name: Inside the app
         run: |
-          xcodebuild -downloadPlatform iOS -buildVersion 26.5 2>&1 | tail -3; xcrun simctl list runtimes iOS
-          r=$(xcrun simctl list runtimes iOS | grep -v unavailable | grep -Eo 'com\.apple\.CoreSimulator\.SimRuntime\.iOS-26-[0-9]+$' | tail -1); [ -n "$r" ] || exit 1
-          # The first start of a runtime that was just installed may fail.
-          for i in 1 2 3 4; do RUNTIME=$r tools/test-sim.sh ios_min && break; xcrun simctl shutdown all || true; sleep 30; [ $i = 4 ] && exit 1; done
-          echo "MIN=$(xcrun simctl list devices | grep "    ios_min (" | head -1 | sed -E "s/.*\(([0-9A-F-]{36})\).*/\1/")" >> "$GITHUB_ENV"
-      - name: Calm
-        timeout-minutes: 25
-        run: bash ../.github/stuck.sh ios_min 3 0
-      - name: Busy
-        if: always() && steps.build.outcome == 'success'
+          NOBUILD=1 LINES_MAX=200 tools/grid-tests.sh ios_try BenchTests/ViewerTests BenchTests/PeopleStripTests BenchTests/DetailsPartsTests || true
+          grep -E "error: -" build/grid-tests-ios_try.log | cut -c1-900 | sort -u | head -80 || true
+          grep -E "Test [Cc]ase .*(passed|failed)" build/grid-tests-ios_try.log | cut -c1-160 | sort -u || true
+      - name: With a finger
+        run: |
+          NOBUILD=1 LINES_MAX=200 tools/grid-tests.sh ios_try BenchDrive/DetailsPageTests BenchDrive/ViewerAccessTests/testTheDetailsAreUsedByTheirNames || true
+          grep -E "error: -" build/grid-tests-ios_try.log | cut -c1-900 | sort -u | head -80 || true
+          grep -E "Test [Cc]ase .*(passed|failed)" build/grid-tests-ios_try.log | cut -c1-160 | sort -u || true
+      - name: Rounds
         timeout-minutes: 45
-        run: bash ../.github/stuck.sh ios_min 5 4
+        run: bash ../.github/rounds.sh ios_try 10 testDetailsUsedAgainAreAllOfTheOtherPhoto testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testInAWideWindowThePageIsTheSame testShortDetailsComeToRest
+      - name: Core tests
+        if: always()
+        timeout-minutes: 45
+        run: |
+          swift test --manifest-cache none --no-parallel --skip "$(paste -sd'|' tools/slow-suites.txt)" 2>&1 | grep -E "error|✘|recorded|Test run" | cut -c1-500 | tail -80 || true

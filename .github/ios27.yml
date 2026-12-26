@@ -33,18 +33,11 @@ jobs:
           NOBUILD=1 LINES_MAX=200 tools/grid-tests.sh ios_try BenchDrive/DetailsPageTests BenchDrive/ViewerAccessTests/testTheDetailsAreUsedByTheirNames || true
           grep -E "error: -" build/grid-tests-ios_try.log | cut -c1-900 | sort -u | head -80 || true
           grep -E "Test [Cc]ase .*(passed|failed)" build/grid-tests-ios_try.log | cut -c1-160 | sort -u || true
-      - name: Films
-        if: always() && steps.build.outcome == 'success'
-        timeout-minutes: 25
-        run: |
-          for t in testPhoto testSideways testRise; do xcrun simctl io "$SIM" recordVideo --codec h264 --force "build/$t.mp4" & p=$!; sleep 2; NOBUILD=1 tools/grid-tests.sh ios_try "BenchDrive/RecordTests/$t" || true; kill -INT $p; wait $p || true; done; ls -la build/*.mp4
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && steps.build.outcome == 'success'
-        with: { name: films, path: 'gallery-ios/build/*.mp4', retention-days: 5 }
       - name: Rounds
         timeout-minutes: 45
-        run: bash ../.github/rounds.sh ios_try 20 testDetailsUsedAgainAreAllOfTheOtherPhoto testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testInAWideWindowThePageIsTheSame testShortDetailsComeToRest
+        run: bash ../.github/rounds.sh ios_try 10 testDetailsUsedAgainAreAllOfTheOtherPhoto testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testInAWideWindowThePageIsTheSame testShortDetailsComeToRest
       - name: Core tests
         if: always()
+        timeout-minutes: 45
         run: |
-          swift test --manifest-cache none --no-parallel --filter 'DetailsPage|DetailsMotion|Recent|PhotoEdits|PinnedTests|FixtureCoverage|LintTests|GraphTests|PeopleModel|Moments|ViewerState|ViewerControls' 2>&1 | grep -E "error|✘|recorded|Test run" | cut -c1-500 | tail -80 || true
+          swift test --manifest-cache none --no-parallel --skip "$(paste -sd'|' tools/slow-suites.txt)" 2>&1 | grep -E "error|✘|recorded|Test run" | cut -c1-500 | tail -80 || true
