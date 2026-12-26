@@ -646,8 +646,8 @@ import XCTest
     XCTAssertTrue(near(picture, whole.offsetBy(dx: 0, dy: -120)), "as large as it was, and as far up as the finger")
     XCTAssertEqual(ground(details), picture.maxY - 24 + lag, accuracy: 1, "on its way to the picture, over its lowest 24")
     XCTAssertGreaterThan(lag, 1)
-    let list = try XCTUnwrap(details.host.view)
-    XCTAssertEqual(list.convert(list.bounds, to: viewer.view).minY, lag, accuracy: 1, "its rows with it")
+    await until("its list") { details.list != nil }
+    XCTAssertEqual(try XCTUnwrap(details.list).layer.sublayerTransform.m42, lag, accuracy: 1, "its rows with it")
     let stop = viewer.info.shape.stop
     XCTAssertEqual(Double(viewer.chrome.alpha), max(0, 1 - 120 / stop / 0.4), accuracy: 0.02, "the controls go with the pull")
     drag(0, -stop / 2)
