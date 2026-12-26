@@ -164,7 +164,8 @@ final class PageDetails: UIView {
     Task { [weak self] in
       if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
       guard let self else { return }
-      update()
+      // A window that is resized has many of these waiting: of the late ones the last is enough.
+      if seconds == 0 || settling == 1 { update() }
       settling -= 1
       if !isBusy { place(wanted ?? at) }
     }
