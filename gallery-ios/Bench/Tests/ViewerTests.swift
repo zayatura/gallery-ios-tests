@@ -666,6 +666,16 @@ import XCTest
     XCTAssertEqual(heard, [], "no tick on the way")
   }
 
+  func testWithReduceMotionTheDetailsFadeInWhereTheyBelong() async throws {
+    ViewerController.motion = MotionPolicy(reduced: true)
+    await opened(try photo)
+    down(CGPoint(x: 0, y: -100))
+    drag(0, -120)
+    let details = try XCTUnwrap(viewer.page?.details)
+    XCTAssertEqual(ground(details), picture.maxY - 24, accuracy: 1)
+    XCTAssertTrue((0.05...0.95).contains(details.alpha), "\(details.alpha)")
+  }
+
   /// They come with the photo, and not before it.
   func testTheControlsWaitForThePhotoToFly() async throws {
     let v = ViewerController(viewing.services, over: viewing.surface, at: try photo, from: grid.bounds)

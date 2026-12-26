@@ -80,6 +80,10 @@ final class RecordTests: XCTestCase {
       sleep(2)
       swipe(from: 0.75, by: -260, speed: 120)
       sleep(2)
+      // Pulled down by the details: the picture has to go exactly as far as the finger.
+      let at = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5))
+      at.press(forDuration: 0.05, thenDragTo: at.withOffset(CGVector(dx: 0, dy: 150)), withVelocity: XCUIGestureVelocity(rawValue: 100), thenHoldForDuration: 2)
+      sleep(2)
     }
   }
 }

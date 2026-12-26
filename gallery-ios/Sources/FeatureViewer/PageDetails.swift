@@ -213,7 +213,17 @@ final class PageDetails: UIView {
   }
 
   /// Whether the picture is seen there, and not the details.
-  func isPicture(_ p: CGPoint) -> Bool { Double(p.y) < page.begin - at + page.lag(at: at) }
+  func isPicture(_ p: CGPoint) -> Bool { Double(p.y) < page.begin - at + lag }
+
+  /// With Reduce Motion they only fade in, at the picture's edge.
+  var isReduced = false
+  private var lag: Double { isReduced ? 0 : page.lag(at: at) }
+
+  /// Above the list, on its way in, a touch is the list's as well.
+  override func hitTest(_ p: CGPoint, with e: UIEvent?) -> UIView? {
+    let v = super.hitTest(p, with: e)
+    return v === self ? list ?? v : v
+  }
 
   /// One scrolls the page. It stays where that ends, wherever the line is that is written in.
   func held() {
@@ -287,11 +297,12 @@ final class PageDetails: UIView {
 
   /// They rise from below and fade in, the rows and the ground beneath them alike.
   private func show() {
-    let lag = page.lag(at: at), top = max(page.begin - at + lag, -Self.above)
+    let lag = lag, top = max(page.begin - at + lag, -Self.above)
     let down = CGAffineTransform(translationX: 0, y: CGFloat(lag))
     if host.view.transform != down { host.view.transform = down }
     ground.view.center = CGPoint(x: bounds.midX, y: CGFloat(top) + ground.view.bounds.height / 2)
-    alpha = CGFloat(page.shown(at: at))
+    // Below 0.01 it would get no touches.
+    alpha = at > 0 ? CGFloat(max(0.02, page.shown(at: at))) : 0
   }
 
   private func fit() {
