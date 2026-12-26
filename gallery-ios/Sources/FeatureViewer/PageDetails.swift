@@ -160,6 +160,7 @@ final class PageDetails: UIView {
   }
 
   private func settle(after seconds: Double = 0) {
+    Tally.add("settle")
     settling += 1
     Task { [weak self] in
       if seconds > 0 { try? await Task.sleep(for: .seconds(seconds)) }
@@ -178,6 +179,7 @@ final class PageDetails: UIView {
 
   /// SwiftUI takes in now what it was told, and does not wait for its next turn.
   func update() {
+    Tally.add("update")
     host.view.setNeedsLayout()
     host.view.layoutIfNeeded()
   }
@@ -233,6 +235,7 @@ final class PageDetails: UIView {
 
   /// The page is scrolled this far now.
   func place(_ y: Double) {
+    Tally.add("place")
     at = y
     show()
     guard let list else {
@@ -263,6 +266,7 @@ final class PageDetails: UIView {
   }
 
   private func scrolled() {
+    Tally.add("scrolled")
     guard !isPlacing, let list else { return }
     let y = Double(list.contentOffset.y + list.adjustedContentInset.top)
     if isTaken, !list.isTracking { return }
@@ -324,6 +328,7 @@ final class PageDetails: UIView {
   // MARK: the keyboard
 
   private func cover() {
+    Tally.add("cover")
     // Pulled down with the finger, the keyboard moves with each frame: what comes of it is known when the finger is gone.
     if list?.isDragging == true { return }
     // One that comes for a field elsewhere, as in a sheet above, is none of this page's.
@@ -369,6 +374,7 @@ final class PageDetails: UIView {
   }
 
   private func keepFieldInSight() {
+    Tally.add("inSight")
     guard let field, let now = lineNow else { return }
     line = now
     fieldHeight = Double(field.bounds.height)
@@ -393,6 +399,7 @@ final class PageDetails: UIView {
   }
 
   private func changed(_ new: DetailsExtent) {
+    Tally.add("changed")
     guard new != extent else { return }
     extent = new
     find()

@@ -13,6 +13,7 @@ import UIMotion
   @State private var health: Health?
   init() {
     Census.startIfAsked()
+    Watching.begin()
     let t = Timeline(Options())
     _timeline = State(initialValue: t)
     // From the first frame on: when the photos came is part of the run (Bench.Start).

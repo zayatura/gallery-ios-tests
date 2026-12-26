@@ -199,6 +199,7 @@ public final class ViewerController: UIViewController, UIGestureRecognizerDelega
 
   private var sized = CGSize.zero
   public override func viewDidLayoutSubviews() {
+    Tally.add("layout")
     super.viewDidLayoutSubviews()
     let size = view.bounds.size
     backdrop.frame = view.bounds
@@ -518,6 +519,7 @@ public final class ViewerController: UIViewController, UIGestureRecognizerDelega
   }
 
   private func tick(_ l: CADisplayLink) {
+    Tally.add("tick")
     let raw = min(0.04, max(0.004, l.timestamp - last))
     last = l.timestamp
     if step(raw / Self.slowness) == false { l.isPaused = true }
