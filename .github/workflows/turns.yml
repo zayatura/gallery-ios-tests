@@ -1,0 +1,34 @@
+name: Turns
+on: push
+permissions: { contents: read }
+jobs:
+  test:
+    name: Turns
+    runs-on: xcode-27
+    timeout-minutes: 240
+    defaults: { run: { working-directory: ./gallery-ios } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with: { node-version-file: .nvmrc, package-manager-cache: false }
+      - name: Xcode, tools, generated sources
+        env: { XCODE: '27' }
+        run: |
+          echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_"$XCODE"*.app | grep -v -i -E 'beta|candidate' | sort -V | tail -1)/Contents/Developer" >> "$GITHUB_ENV"
+          brew install -q xcodegen webp
+          node tools/openapi.mjs && node tools/strings.mjs && node tools/fetch-sqlite.mjs && node tools/fetch-fixtures.mjs | tail -2
+      - name: Build the bench
+        id: build
+        run: |
+          xcodebuild -version; id=$(tools/test-sim.sh ios_try | tail -1); echo "SIM=$id" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$id"; mkdir -p build; xcodegen -q
+          xcodebuild -project GalleryPreview.xcodeproj -scheme GalleryBench -configuration Debug -destination "platform=iOS Simulator,id=$id" -derivedDataPath build/tests ARCHS=arm64 build-for-testing > build/b.log 2>&1 || { grep -E "error:" build/b.log | sort -u | head -60; tail -3 build/b.log; exit 1; }
+      - name: Turned, inside the app
+        timeout-minutes: 45
+        run: bash ../.github/rounds.sh ios_try 50 testTurnedInTheMiddleOfTheDetailsTheyStayThere testReadToTheirEndTheDetailsEndThereTurnedToo testWhatTheListDoesByItselfAfterATurnIsNoScrolling
+      - name: Turned while writing
+        timeout-minutes: 60
+        run: bash ../.github/fingers.sh ios_try 15 DetailsPageTests/testTurnedWhileWriting
+      - name: The same, the machine busy
+        timeout-minutes: 60
+        run: bash ../.github/fingers.sh ios_try 8 DetailsPageTests/testTurnedWhileWriting busy

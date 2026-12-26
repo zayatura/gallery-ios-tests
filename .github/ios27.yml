@@ -35,7 +35,7 @@ jobs:
           grep -E "Test [Cc]ase .*(passed|failed)" build/grid-tests-ios_try.log | cut -c1-160 | sort -u || true
       - name: Rounds
         timeout-minutes: 45
-        run: bash ../.github/rounds.sh ios_try 10 testDetailsUsedAgainAreAllOfTheOtherPhoto testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testInAWideWindowThePageIsTheSame testShortDetailsComeToRest
+        run: bash ../.github/rounds.sh ios_try 10 testDetailsUsedAgainAreAllOfTheOtherPhoto testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testInAWideWindowThePageIsTheSame testShortDetailsComeToRest testWhatTheListDoesByItselfAfterATurnIsNoScrolling
       - name: Core tests
         if: always()
         timeout-minutes: 45
