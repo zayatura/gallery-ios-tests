@@ -54,6 +54,19 @@ final class DetailsPageTests: XCTestCase {
     rests(at: stop, "flicked up")
   }
 
+  /// With the finger on the details, and no faster than one swipes: over a wide picture, where they have furthest to go, and a high one.
+  func testASwipeDownOnTheDetailsClosesThem() {
+    for photo in [3, 5] {
+      open(photo)
+      swipe(from: 0.7, by: -200, speed: 2000)
+      rests(at: stop, "open, \(photo)")
+      swipe(from: 0.5, by: 200, speed: 1000)
+      XCTAssertTrue(app.buttons["Share"].waitToExist(timeout: 5), "back at the picture, \(photo)")
+      app.buttons["Share"].waitUntilStill()
+      XCTAssertFalse(app.staticTexts["details-day"].exists && app.staticTexts["details-day"].firstMatch.isHittable, "and it stays there, \(photo)")
+    }
+  }
+
   func testBackWhileTheListRunsOut() {
     open()
     swipe(from: 0.7, by: -200, speed: 2000)
