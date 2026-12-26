@@ -44,18 +44,11 @@ jobs:
         if: always() && steps.build.outcome == 'success'
         timeout-minutes: 25
         run: |
-          for t in testTurn testLongRow; do xcrun simctl io "$MIN" recordVideo --codec h264 --force "build/$t.mp4" & p=$!; sleep 2; NOBUILD=1 tools/grid-tests.sh ios_min "BenchDrive/RecordTests/$t" || true; kill -INT $p; wait $p || true; done; ls -la build/*.mp4
+          for t in testRise testTurn; do xcrun simctl io "$MIN" recordVideo --codec h264 --force "build/$t.mp4" & p=$!; sleep 2; NOBUILD=1 tools/grid-tests.sh ios_min "BenchDrive/RecordTests/$t" || true; kill -INT $p; wait $p || true; done; ls -la build/*.mp4
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && steps.build.outcome == 'success'
         with: { name: films, path: 'gallery-ios/build/*.mp4', retention-days: 5 }
       - name: Rounds
-        timeout-minutes: 80
+        timeout-minutes: 60
         run: |
-          for t in testDetailsUsedAgainAreAllOfTheOtherPhoto testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testInAWideWindowThePageIsTheSame testShortDetailsComeToRest; do bash ../.github/rounds.sh ios_min 10 $t; done
-      - name: Without the end of the animation, for comparison
-        if: always() && steps.build.outcome == 'success'
-        timeout-minutes: 40
-        run: |
-          sed -i '' 's/if list.isScrollAnimating {/if false {/' Sources/FeatureViewer/PageDetails.swift
-          xcodebuild -project GalleryPreview.xcodeproj -scheme GalleryBench -configuration Debug -destination "platform=iOS Simulator,id=$SIM" -derivedDataPath build/tests ARCHS=arm64 build-for-testing > build/b2.log 2>&1 || { grep -E "error:" build/b2.log | sort -u | head; exit 1; }
-          bash ../.github/rounds.sh ios_min 10 testTurnedInTheMiddleOfTheDetailsTheyStayThere
+          for t in testReadToTheirEndTheDetailsEndThereTurnedToo testTurnedInTheMiddleOfTheDetailsTheyStayThere testClosedAndOpenedAgainEachPageHasDetailsOfItsOwn testOpenedOverAndOverTheDetailsStayOpen; do bash ../.github/rounds.sh ios_min 5 $t; done

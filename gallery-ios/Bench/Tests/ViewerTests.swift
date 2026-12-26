@@ -579,6 +579,8 @@ import XCTest
 
   /// Where the picture and the ground of the details are on the screen.
   private var picture: CGRect { viewer.page.map { $0.stage.convert($0.stage.bounds, to: viewer.view) } ?? .null }
+  /// So far below the picture's edge the details still are.
+  private var lag: CGFloat { CGFloat(viewer.info.shape.lag(at: viewer.info.at)) }
   private func ground(_ d: PageDetails) -> CGFloat { d.ground.view.convert(d.ground.view.bounds, to: viewer.view).minY }
 
   /// As far as the list says itself that it is scrolled.
@@ -642,7 +644,10 @@ import XCTest
     let details = try XCTUnwrap(viewer.page?.details)
     XCTAssertEqual(viewer.info.at, 120)
     XCTAssertTrue(near(picture, whole.offsetBy(dx: 0, dy: -120)), "as large as it was, and as far up as the finger")
-    XCTAssertEqual(ground(details), picture.maxY - 24, accuracy: 1, "right below the picture, over its lowest 24")
+    XCTAssertEqual(ground(details), picture.maxY - 24 + lag, accuracy: 1, "on its way to the picture, over its lowest 24")
+    XCTAssertGreaterThan(lag, 1)
+    let list = try XCTUnwrap(details.host.view)
+    XCTAssertEqual(list.convert(list.bounds, to: viewer.view).minY, lag, accuracy: 1, "its rows with it")
     let stop = viewer.info.shape.stop
     XCTAssertEqual(Double(viewer.chrome.alpha), max(0, 1 - 120 / stop / 0.4), accuracy: 0.02, "the controls go with the pull")
     drag(0, -stop / 2)
@@ -792,7 +797,7 @@ import XCTest
     await until("held") { viewer.session?.plays == false }
     for y in stride(from: 40.0, through: 200, by: 40) {
       drag(0, -y)
-      XCTAssertEqual(ground(try XCTUnwrap(viewer.page?.details)), picture.maxY - 24, accuracy: 1)
+      XCTAssertEqual(ground(try XCTUnwrap(viewer.page?.details)), picture.maxY - 24 + lag, accuracy: 1)
       XCTAssertTrue(layer.superlayer === viewer.page?.stage.layer && layer.frame == viewer.page?.stage.bounds)
     }
     up()

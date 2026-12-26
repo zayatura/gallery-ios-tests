@@ -143,9 +143,11 @@ final class PageDetails: UIView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    if host.view.frame != bounds {
+    // `show` moves it down on its way in: its frame is then another.
+    if host.view.bounds.size != bounds.size {
       settle()
-      host.view.frame = bounds
+      host.view.bounds.size = bounds.size
+      host.view.center = CGPoint(x: bounds.midX, y: bounds.midY)
     }
     // High enough for the device turned as well: while it turns, both heights are seen.
     let size = CGSize(width: bounds.width, height: max(bounds.width, bounds.height) + Self.above)
@@ -211,7 +213,7 @@ final class PageDetails: UIView {
   }
 
   /// Whether the picture is seen there, and not the details.
-  func isPicture(_ p: CGPoint) -> Bool { Double(p.y) < page.begin - at }
+  func isPicture(_ p: CGPoint) -> Bool { Double(p.y) < page.begin - at + page.lag(at: at) }
 
   /// One scrolls the page. It stays where that ends, wherever the line is that is written in.
   func held() {
@@ -283,11 +285,13 @@ final class PageDetails: UIView {
     }
   }
 
-  /// The ground stands where the details begin, and what lies over the picture from the start fades in.
+  /// They rise from below and fade in, the rows and the ground beneath them alike.
   private func show() {
-    let top = max(page.begin - at, -Self.above)
+    let lag = page.lag(at: at), top = max(page.begin - at + lag, -Self.above)
+    let down = CGAffineTransform(translationX: 0, y: CGFloat(lag))
+    if host.view.transform != down { host.view.transform = down }
     ground.view.center = CGPoint(x: bounds.midX, y: CGFloat(top) + ground.view.bounds.height / 2)
-    alpha = CGFloat(min(1, max(0, at / DetailsPage.overlap)))
+    alpha = CGFloat(page.shown(at: at))
   }
 
   private func fit() {

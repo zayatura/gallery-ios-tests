@@ -65,4 +65,21 @@ final class RecordTests: XCTestCase {
       sleep(2)
     }
   }
+
+  /// By the button, by a swipe, and slowly with the finger, there and back.
+  func testRise() {
+    for photo in [3, 5] {
+      open(photo)
+      app.buttons["Details"].firstMatch.tap()
+      sleep(2)
+      app.buttons["Back"].firstMatch.tap()
+      sleep(2)
+      swipe(from: 0.7, by: -200, speed: 1500)
+      sleep(2)
+      app.buttons["Back"].firstMatch.tap()
+      sleep(2)
+      swipe(from: 0.75, by: -260, speed: 120)
+      sleep(2)
+    }
+  }
 }
